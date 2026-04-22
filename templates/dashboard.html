@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Order Management Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a1a;
+            color: #e0e0f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(120, 40, 200, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(255, 100, 50, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 50% 80%, rgba(0, 200, 150, 0.05) 0%, transparent 50%);
+            animation: bgMove 20s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-2%, -1%); }
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, rgba(120, 40, 200, 0.3), rgba(255, 100, 50, 0.2));
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b35, #f7c948, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 24px;
+        }
+
+        .header-stat {
+            text-align: center;
+        }
+
+        .header-stat .value {
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .header-stat .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.6;
+        }
+
+        .pending-val { color: #f7c948; }
+        .completed-val { color: #34d399; }
+        .total-val { color: #818cf8; }
+
+        .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #34d399;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        /* Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 220px 1fr 340px;
+            gap: 0;
+            min-height: calc(100vh - 68px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: rgba(15, 15, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 20px 12px;
+        }
+
+        .sidebar h3 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            opacity: 0.5;
+            margin-bottom: 14px;
+            padding: 0 10px;
+        }
+
+        .restaurant-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            background: transparent;
+            color: #c0c0d0;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .restaurant-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .restaurant-btn.active {
+            background: linear-gradient(135deg, rgba(120, 40, 200, 0.4), rgba(255, 100, 50, 0.3));
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(120, 40, 200, 0.2);
+        }
+
+        .restaurant-btn .count {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .restaurant-btn.active .count {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .restaurant-icon {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+
+        /* Main Content */
+        .content {
+            padding: 20px 24px;
+            overflow-y: auto;
+            max-height: calc(100vh - 68px);
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .content-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .tab-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: #a0a0b0;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: rgba(120, 40, 200, 0.5);
+            color: #fff;
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: #fff;
+        }
+
+        /* Order Cards */
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+
+        .order-card {
+            background: rgba(20, 20, 45, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            animation: cardIn 0.3s ease;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .order-card:hover {
+            border-color: rgba(120, 40, 200, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .order-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .order-id {
+            font-size: 12px;
+            font-weight: 600;
+            color: #818cf8;
+            background: rgba(129, 140, 248, 0.1);
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .order-status {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-pending {
+            background: rgba(247, 201, 72, 0.15);
+            color: #f7c948;
+        }
+
+        .status-completed {
+            background: rgba(52, 211, 153, 0.15);
+            color: #34d399;
+        }
+
+        .order-food {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .order-restaurant {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .order-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .order-qty {
+            font-size: 13px;
+            color: #aaa;
+        }
+
+        .order-qty span {
+            font-weight: 700;
+            color: #ff6b35;
+            font-size: 16px;
+        }
+
+        .complete-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid rgba(52, 211, 153, 0.4);
+            background: transparent;
+            color: #34d399;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .complete-btn:hover {
+            background: rgba(52, 211, 153, 0.2);
+            border-color: #34d399;
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(52, 211, 153, 0.3);
+        }
+
+        .complete-btn:active {
+            transform: scale(0.9);
+        }
+
+        .completed-check {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #34d399;
+            color: #0a0a1a;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .no-orders {
+            text-align: center;
+            padding: 60px 20px;
+            opacity: 0.4;
+        }
+
+        .no-orders .emoji {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        /* Right Panel (Charts) */
+        .right-panel {
+            background: rgba(15, 15, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 20px 16px;
+            overflow-y: auto;
+            max-height: calc(100vh - 68px);
+        }
+
+        .chart-card {
+            background: rgba(20, 20, 45, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .chart-card h4 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.5;
+            margin-bottom: 12px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .main-layout { grid-template-columns: 180px 1fr; }
+            .right-panel { display: none; }
+        }
+
+        @media (max-width: 700px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <h1>🍕 Food Order Management</h1>
+        <div class="header-stats">
+            <div class="header-stat">
+                <div class="value pending-val" id="pendingCount">0</div>
+                <div class="label">Pending</div>
+            </div>
+            <div class="header-stat">
+                <div class="value completed-val" id="completedCount">0</div>
+                <div class="label">Completed</div>
+            </div>
+            <div class="header-stat">
+                <div class="value total-val" id="totalQty">0</div>
+                <div class="label">Total Items</div>
+            </div>
+            <div class="header-stat">
+                <div class="label" style="margin-top:6px"><span class="live-dot"></span>Live</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h3>Restaurants</h3>
+            <div id="restaurantList">
+                <button class="restaurant-btn active" onclick="filterRestaurant('All', this)">
+                    <span><span class="restaurant-icon">🏪</span>All Orders</span>
+                    <span class="count" id="countAll">0</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Content -->
+        <main class="content">
+            <div class="content-header">
+                <h2 id="contentTitle">All Orders</h2>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" id="tabPending" onclick="switchTab('pending')">Pending</button>
+                    <button class="tab-btn" id="tabCompleted" onclick="switchTab('completed')">Completed</button>
+                </div>
+            </div>
+            <div class="orders-grid" id="ordersGrid">
+                <!-- Orders appear here -->
+            </div>
+        </main>
+
+        <!-- Right Panel -->
+        <aside class="right-panel">
+            <div class="chart-card">
+                <h4>Orders by Food Item</h4>
+                <div class="chart-container">
+                    <canvas id="foodChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h4>Orders by Restaurant</h4>
+                <div class="chart-container">
+                    <canvas id="restaurantChart"></canvas>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        let currentRestaurant = 'All';
+        let currentTab = 'pending';
+        let foodChart = null;
+        let restaurantChart = null;
+
+        const restaurantIcons = {
+            'Dominos': '🍕',
+            'KFC': '🍗',
+            'McDonalds': '🍔',
+            'Subway': '🥪',
+            'Local Kitchen': '🍳'
+        };
+
+        const chartColors = {
+            food: ['#ff6b35', '#f7c948', '#7b2ff7', '#34d399', '#818cf8'],
+            restaurant: ['#ff6b35', '#e74c3c', '#f7c948', '#34d399', '#818cf8']
+        };
+
+        // Initialize charts
+        function initCharts() {
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#888', font: { size: 11, family: 'Inter' }, padding: 12, usePointStyle: true }
+                    }
+                }
+            };
+
+            foodChart = new Chart(document.getElementById('foodChart'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: chartColors.food, borderRadius: 6, borderSkipped: false }] },
+                options: {
+                    ...commonOptions,
+                    plugins: { ...commonOptions.plugins, legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#888', font: { size: 11 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#888', font: { size: 11 } }, beginAtZero: true }
+                    }
+                }
+            });
+
+            restaurantChart = new Chart(document.getElementById('restaurantChart'), {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: chartColors.restaurant, borderWidth: 0, hoverOffset: 8 }] },
+                options: { ...commonOptions, cutout: '60%' }
+            });
+        }
+
+        // Fetch and render orders
+        async function fetchOrders() {
+            const endpoint = currentTab === 'pending' ? '/api/orders' : '/api/completed';
+            const params = currentRestaurant !== 'All' ? `?restaurant=${encodeURIComponent(currentRestaurant)}` : '';
+
+            try {
+                const res = await fetch(endpoint + params);
+                const orders = await res.json();
+                renderOrders(orders);
+            } catch (e) {
+                console.error('Error fetching orders:', e);
+            }
+        }
+
+        // Fetch stats and update header + charts + sidebar
+        async function fetchStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const stats = await res.json();
+
+                document.getElementById('pendingCount').textContent = stats.pending_count;
+                document.getElementById('completedCount').textContent = stats.completed_count;
+                document.getElementById('totalQty').textContent = stats.total_pending_qty + stats.total_completed_qty;
+
+                // Update charts
+                if (foodChart) {
+                    foodChart.data.labels = Object.keys(stats.food_counts);
+                    foodChart.data.datasets[0].data = Object.values(stats.food_counts);
+                    foodChart.update('none');
+                }
+
+                if (restaurantChart) {
+                    restaurantChart.data.labels = Object.keys(stats.restaurant_counts);
+                    restaurantChart.data.datasets[0].data = Object.values(stats.restaurant_counts);
+                    restaurantChart.update('none');
+                }
+
+                // Update sidebar
+                updateSidebar(stats);
+
+            } catch (e) {
+                console.error('Error fetching stats:', e);
+            }
+        }
+
+        function updateSidebar(stats) {
+            const container = document.getElementById('restaurantList');
+            const allRestaurants = ['Dominos', 'KFC', 'McDonalds', 'Subway', 'Local Kitchen'];
+            const totalCount = stats.pending_count;
+
+            let html = `
+                <button class="restaurant-btn ${currentRestaurant === 'All' ? 'active' : ''}" onclick="filterRestaurant('All', this)">
+                    <span><span class="restaurant-icon">🏪</span>All Orders</span>
+                    <span class="count">${totalCount}</span>
+                </button>
+            `;
+
+            allRestaurants.forEach(r => {
+                const count = stats.restaurant_counts[r] || 0;
+                const icon = restaurantIcons[r] || '🍽️';
+                html += `
+                    <button class="restaurant-btn ${currentRestaurant === r ? 'active' : ''}" onclick="filterRestaurant('${r}', this)">
+                        <span><span class="restaurant-icon">${icon}</span>${r}</span>
+                        <span class="count">${count}</span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderOrders(orders) {
+            const grid = document.getElementById('ordersGrid');
+
+            if (orders.length === 0) {
+                grid.innerHTML = `
+                    <div class="no-orders" style="grid-column: 1 / -1;">
+                        <div class="emoji">${currentTab === 'pending' ? '📭' : '📋'}</div>
+                        <p>${currentTab === 'pending' ? 'No pending orders' : 'No completed orders'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = orders.map(order => `
+                <div class="order-card" id="card-${order.order_id}">
+                    <div class="order-card-header">
+                        <span class="order-id">#${order.order_id}</span>
+                        <span class="order-status ${currentTab === 'pending' ? 'status-pending' : 'status-completed'}">
+                            ${currentTab === 'pending' ? '⏳ Pending' : '✅ Done'}
+                        </span>
+                    </div>
+                    <div class="order-food">${order.food}</div>
+                    <div class="order-restaurant">${restaurantIcons[order.restaurant] || '🍽️'} ${order.restaurant}</div>
+                    <div class="order-footer">
+                        <div class="order-qty">Qty: <span>${order.quantity}</span></div>
+                        ${currentTab === 'pending'
+                            ? `<button class="complete-btn" onclick="completeOrder(${order.order_id})" title="Mark as completed">✓</button>`
+                            : `<div class="completed-check">✓</div>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function completeOrder(orderId) {
+            const card = document.getElementById(`card-${orderId}`);
+            if (card) {
+                card.style.transform = 'scale(0.9)';
+                card.style.opacity = '0.5';
+            }
+
+            try {
+                const res = await fetch(`/api/complete/${orderId}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.success) {
+                    if (card) {
+                        card.style.transform = 'scale(0)';
+                        card.style.opacity = '0';
+                        setTimeout(() => {
+                            fetchOrders();
+                            fetchStats();
+                        }, 300);
+                    }
+                }
+            } catch (e) {
+                console.error('Error completing order:', e);
+                if (card) {
+                    card.style.transform = '';
+                    card.style.opacity = '';
+                }
+            }
+        }
+
+        function filterRestaurant(restaurant, btn) {
+            currentRestaurant = restaurant;
+            document.getElementById('contentTitle').textContent =
+                restaurant === 'All' ? 'All Orders' : `${restaurantIcons[restaurant] || ''} ${restaurant}`;
+            fetchOrders();
+            fetchStats();
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tabPending').classList.toggle('active', tab === 'pending');
+            document.getElementById('tabCompleted').classList.toggle('active', tab === 'completed');
+            fetchOrders();
+        }
+
+        // Init
+        initCharts();
+        fetchOrders();
+        fetchStats();
+
+        // Auto-refresh every 3 seconds
+        setInterval(() => {
+            fetchOrders();
+            fetchStats();
+        }, 3000);
+    </script>
+</body>
+</html>

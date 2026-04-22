@@ -1,0 +1,24 @@
+# Food Tracking System Fixes
+
+Here is a summary of the root causes and the changes made to fix your Kafka food tracking system:
+
+### 1. Python Compatibility Fixes
+- **Issue**: [producer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/producer.py) and [consumer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/consumer.py) were failing due to the outdated `kafka-python` library returning `SyntaxError` and `ModuleNotFoundError: No module named 'six'` under Python 3.12+.
+- **Fix**: Replaced the package with the actively maintained `kafka-python-ng` library.
+
+### 2. Dashboard Dependencies
+- **Issue**: [dashboard.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/dashboard.py) failed due to missing `matplotlib`.
+- **Fix**: Installed matplotlib in the environment (`pip install matplotlib`).
+
+### 3. Missing [food_orders.csv](file:///c:/Users/saish/Documents/Food%20Tracking%20System/food_orders.csv)
+- **Issue**: The dashboard was looking for [food_orders.csv](file:///c:/Users/saish/Documents/Food%20Tracking%20System/food_orders.csv) which had not been created because the producer crashed and the consumer never ran together.
+- **Fix**: Restarted [producer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/producer.py) and [consumer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/consumer.py) simultaneously in the background to ensure data is actively sent to Kafka and saved to [food_orders.csv](file:///c:/Users/saish/Documents/Food%20Tracking%20System/food_orders.csv).
+
+### What to do next
+The Kafka server, Zookeeper, [producer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/producer.py), and [consumer.py](file:///c:/Users/saish/Documents/Food%20Tracking%20System/consumer.py) are all currently running in the background. [food_orders.csv](file:///c:/Users/saish/Documents/Food%20Tracking%20System/food_orders.csv) is now successfully populated with data.
+
+You can now safely run:
+```bash
+python dashboard.py
+```
+This will display a bar chart with the "Most Ordered Food". You can terminate the background apps by closing the terminal when you are done.
